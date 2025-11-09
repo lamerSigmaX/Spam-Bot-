@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>DANZ -  Load Tester FIX</title>
+                <style>
+                        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #0d1117; color: #c9d1d9; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+                                .container { background-color: #161b22; padding: 30px; border-radius: 12px; box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5); width: 90%; max-width: 500px; }
+                                        h1 { color: #f85149; text-align: center; margin-bottom: 20px; }
+                                                .input-group { margin-bottom: 15px; }
+                                                        label { display: block; margin-bottom: 5px; font-weight: 600; color: #8b949e; }
+                                                                input[type="text"], textarea { width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid #30363d; border-radius: 6px; background-color: #0d1117; color: #c9d1d9; }
+                                                                        .button-group { display: flex; gap: 10px; margin-top: 20px; }
+                                                                                button { flex-grow: 1; padding: 10px; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; transition: background-color 0.3s; color: white; }
+                                                                                        .btn-info { background-color: #58a6ff; }
+                                                                                                .btn-info:hover { background-color: #448aff; }
+                                                                                                        .btn-start { background-color: #3fb950; }
+                                                                                                                .btn-start:hover { background-color: #2ea043; }
+                                                                                                                        .btn-stop { background-color: #f85149; }
+                                                                                                                                .btn-stop:hover { background-color: #d73a49; }
+                                                                                                                                        .status-box { margin-top: 20px; padding: 15px; border: 1px dashed #30363d; border-radius: 8px; background-color: #0d1117; }
+                                                                                                                                                .status-box h3 { color: #58a6ff; margin-top: 0; }
+                                                                                                                                                        #log-area { height: 100px; overflow-y: scroll; padding: 10px; background-color: #0d1117; border: 1px solid #30363d; margin-top: 10px; font-size: 12px; color: #8b949e; }
+                                                                                                                                                            </style>
+                                                                                                                                                            </head>
+                                                                                                                                                            <body>
+                                                                                                                                                                <div class="container">
+                                                                                                                                                                        <h1>DANZ - TEST 💣</h1>
+        <div class="input-group">
+                    <label for="botToken">Bot Token Target </label>
+                                <input type="text" id="botToken" placeholder="Masukkan token bot target...">
+                                        </div>
+        <div class="input-group">
+                    <label for="chatId">ID Target Chat/User </label>
+                                <input type="text" id="chatId" placeholder="Masukkan ID chat target">
+                                        </div>
+        <div class="button-group">
+                    <button class="btn-info" onclick="getBotInfo()">Tampilkan Info Profil</button>
+                            </div>
+        <div class="status-box" id="bot-info">
+                    <h3>🤖 Info Target:</h3>
+                                <p id="info-name">Nama Bot: [Belum Dimuat]</p>
+                                            <p id="info-bio">ID Bot: [Belum Dimuat]</p>
+                                                    </div>
+        <hr style="border-top: 1px solid #30363d; margin: 20px 0;">
+        <div class="input-group">
+                    <label for="messageContent">Isi Pesan Spam</label>
+                                <textarea id="messageContent" rows="3"></textarea>
+                                        </div>
+        <div class="input-group">
+                    <label for="messageCount">Jumlah Pesan</label>
+                                <input type="text" id="messageCount" value="10">
+                                        </div>
+        <div class="button-group">
+                    <button class="btn-start" onclick="startSpam()">Mulai Spam 🔥</button>
+                                <button class="btn-stop" onclick="stopSpam()">Hentikan Spam 🛑</button>
+                                        </div>
+        <div class="status-box">
+                    <h3>📈 Status Aksi:</h3>
+                                <div id="log-area">Siap untuk pengujian beban LANGSUNG!</div>
+                                        </div>
+                                            </div>
+    <script>
+            let isSpamming = false;
+                    let spamInterval = null;
+                            let totalSent = 0;
+                                    const logArea = document.getElementById('log-area');
+        function updateLog(message, isError = false) {
+                    logArea.innerHTML += `<div style="${isError ? 'color: #f85149;' : ''}">[${new Date().toLocaleTimeString()}] ${message}</div>`;
+                                logArea.scrollTop = logArea.scrollHeight;
+                                        }
+        async function getBotInfo() {
+                    const token = document.getElementById('botToken').value.trim();
+                                if (!token) {
+                                                updateLog("Error: Bot Token diperlukan.", true);
+                                                                return;
+                                                                            }
+            const API_URL_GETME = `https://api.telegram.org/bot${token}/getMe`;
+            updateLog("Mencoba memuat informasi bot dari Telegram API...");
+            try {
+                            const response = await fetch(API_URL_GETME);
+                                            const data = await response.json();
+                if (data.ok) {
+                                    const infoName = document.getElementById('info-name');
+                                                        const infoBio = document.getElementById('info-bio');
+                    // Hanya menampilkan Nama Bot dan ID Bot
+                                        infoName.textContent = `Nama Bot: ${data.result.first_name || 'N/A'}`;
+                                                            infoBio.textContent = `ID Bot: ${data.result.id}`; 
+                    updateLog(`Sukses: Info Bot dimuat!`);
+                                    } else {
+                                                        updateLog(`Gagal memuat info. Pesan Error: ${data.description || 'Token tidak valid.'}`, true);
+                                                                        }
+                                                                                    } catch (error) {
+                                                                                                    updateLog(`Gagal Koneksi (CORS/Network): ${error.message}. Coba gunakan Proxy.`, true);
+                                                                                                                }
+                                                                                                                        }
+        async function sendTestMessage() {
+                    const token = document.getElementById('botToken').value.trim();
+                                const chatId = document.getElementById('chatId').value.trim();
+                                            // Perbaikan: Mengambil pesan tanpa penambahan loop
+                                                        const message = document.getElementById('messageContent').value; 
+            if (!token || !chatId) {
+                            updateLog("Error: Token dan ID Chat diperlukan untuk melanjutkan.", true);
+                                            stopSpam();
+                                                            return;
+                                                                        }
+            totalSent++;
+                        const currentCount = totalSent;
+                                    // Perbaikan: Mengirim pesan persis seperti yang diketik
+                                                const encodedMessage = encodeURIComponent(message); 
+            const API_URL_SEND = `https://api.telegram.org/bot${token}/sendMessage?chat_id=${chatId}&text=${encodedMessage}`;
+            updateLog(`Mengirim pesan #${currentCount}: "${message.substring(0, 15)}..."`);
+            try {
+                            const response = await fetch(API_URL_SEND);
+                                            const data = await response.json();
+                if (!data.ok) {
+                                    updateLog(`Gagal Kirim #${currentCount}. Error: ${data.description || 'API Error.'}`, true);
+                                                        stopSpam(); 
+                                                                            return;
+                                                                                            }
+                                                                                                        } catch (error) {
+                                                                                                                        updateLog(`Gagal Kirim #${currentCount}. Koneksi Error: ${error.message}. Menghentikan.`, true);
+                                                                                                                                        stopSpam();
+                                                                                                                                                        return;
+                                                                                                                                                                    }
+            const messageCountInput = document.getElementById('messageCount');
+                        const limit = parseInt(messageCountInput.value);
+            if (limit > 0 && currentCount >= limit) {
+                            updateLog(`✅ Batas ${limit} pesan tercapai.`);
+                                            stopSpam();
+                                                        }
+                                                                }
+        function startSpam() {
+                    if (isSpamming) return;
+            const token = document.getElementById('botToken').value.trim();
+                        const chatId = document.getElementById('chatId').value.trim();
+                                    const messageCountInput = document.getElementById('messageCount');
+                                                const limit = parseInt(messageCountInput.value);
+            if (!token || !chatId) {
+                            updateLog("Error: Token dan ID Chat harus diisi.", true);
+                                            return;
+                                                        }
+            isSpamming = true;
+                        totalSent = 0;
+                                    const spamType = limit === 0 ? "TANPA BATAS" : `Batas ${limit}`;
+            updateLog(`🔥🔥 Memulai Spam: ${spamType} Pesan ke ${chatId}. AKSI LANGSUNG DIMULAI.`);
+            // Mengatur interval pengiriman cepat (setiap 100 ms)
+                        spamInterval = setInterval(sendTestMessage, 100); 
+                                }
+        function stopSpam() {
+                    if (spamInterval) {
+                                    clearInterval(spamInterval);
+                                                }
+                                                            if (isSpamming) {
+                                                                            updateLog(`🛑 Spam Dihentikan. Total terkirim: ${totalSent} pesan.`);
+                                                                                        }
+                                                                                                    isSpamming = false;
+                                                                                                                spamInterval = null;
+                                                                                                                        }
+    </script>
+    </body>
+    </html>
